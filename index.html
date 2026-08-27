@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python String Functions — The Spool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #EFE7D6;
+    --paper-2: #E4DAC4;
+    --ink: #2B2620;
+    --ink-soft: #5B5346;
+    --twine: #A0703C;
+    --twine-dark: #6B4423;
+    --thread: #B7935B;
+    --teal: #2C6E63;
+    --teal-deep: #1C4842;
+    --gold: #C68E17;
+    --wrong: #A6423B;
+    --card: #F8F3E6;
+    --card-line: #D8CBAA;
+    --shadow: rgba(43, 38, 32, 0.18);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background:
+      radial-gradient(ellipse at top left, rgba(160,112,60,0.07), transparent 55%),
+      var(--paper);
+    color: var(--ink);
+    font-family: 'Space Mono', monospace;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* subtle paper grain via layered gradients */
+  body::before{
+    content:"";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(43,38,32,0.015) 0px, rgba(43,38,32,0.015) 1px, transparent 1px, transparent 3px);
+    z-index: 0;
+  }
+
+  a { color: var(--teal-deep); }
+
+  .wrap {
+    position: relative;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 24px 120px;
+    z-index: 1;
+  }
+
+  /* ===== HERO ===== */
+  header.hero {
+    padding: 72px 0 44px;
+    text-align: left;
+    position: relative;
+  }
+
+  .eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--twine-dark);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .eyebrow .dash { width: 28px; height: 1px; background: var(--twine); display:inline-block; }
+
+  h1.title {
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: clamp(38px, 7vw, 62px);
+    line-height: 1.02;
+    margin: 0 0 14px;
+    letter-spacing: -0.01em;
+  }
+
+  h1.title .quote-mark {
+    color: var(--twine);
+    font-style: italic;
+    font-weight: 500;
+  }
+
+  p.sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 15px;
+    color: var(--ink-soft);
+    max-width: 520px;
+    margin: 0 0 30px;
+  }
+
+  .method-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .method-tag {
+    font-size: 12px;
+    padding: 5px 10px;
+    border: 1px solid var(--card-line);
+    border-radius: 3px;
+    background: var(--card);
+    color: var(--teal-deep);
+  }
+  .method-tag::before { content: "."; color: var(--twine); }
+
+  /* spool signature svg */
+  .spool-signature { position: absolute; top: 40px; right: -6px; width: 118px; height: 118px; opacity: 0.9; }
+
+  /* ===== PROGRESS SPOOL (sticky) ===== */
+  .progress-bar-outer {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: linear-gradient(var(--paper) 78%, transparent);
+    padding: 14px 0 18px;
+  }
+  .progress-shell {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--card);
+    border: 1px solid var(--card-line);
+    border-radius: 40px;
+    padding: 8px 16px 8px 8px;
+    box-shadow: 0 3px 0 var(--shadow);
+  }
+  .spool-icon {
+    width: 34px; height: 34px; flex: none;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--twine);
+    color: var(--paper);
+    font-family: 'Fraunces', serif; font-weight: 700; font-size: 13px;
+    transition: transform 0.4s ease;
+  }
+  .progress-track {
+    position: relative;
+    flex: 1;
+    height: 6px;
+    background: repeating-linear-gradient(90deg, var(--card-line) 0 6px, transparent 6px 10px);
+    border-radius: 3px;
+    overflow: visible;
+  }
+  .progress-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 0%;
+    background: var(--thread);
+    border-radius: 3px;
+    transition: width 0.5s cubic-bezier(.4,1.4,.4,1);
+  }
+  .progress-label {
+    font-size: 12px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+    min-width: 74px;
+    text-align: right;
+  }
+  .progress-label b { color: var(--ink); }
+
+  /* ===== QUESTION LIST ===== */
+  .thread-column {
+    position: relative;
+    margin-top: 20px;
+  }
+  .thread-column::before {
+    content: "";
+    position: absolute;
+    left: 21px;
+    top: 8px;
+    bottom: 8px;
+    width: 0;
+    border-left: 2px dashed var(--card-line);
+  }
+
+  .qcard {
+    position: relative;
+    margin: 0 0 20px 0;
+    padding: 22px 22px 20px 64px;
+    background: var(--card);
+    border: 1px solid var(--card-line);
+    border-radius: 6px;
+    box-shadow: 0 2px 0 var(--shadow);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+  }
+  .qcard:hover { box-shadow: 0 4px 0 var(--shadow); transform: translateY(-1px); }
+
+  .qnum {
+    position: absolute;
+    left: 10px;
+    top: 24px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--paper);
+    border: 2px solid var(--thread);
+    color: var(--twine-dark);
+    font-size: 11px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+  }
+  .qcard.answered .qnum {
+    background: var(--thread);
+    color: var(--paper);
+    border-color: var(--thread);
+  }
+  .qcard.correct .qnum { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .qcard.incorrect .qnum { background: var(--wrong); border-color: var(--wrong); color: #fff; }
+
+  .qtopic {
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--twine);
+    margin-bottom: 8px;
+  }
+
+  .qtext {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ink);
+    margin: 0 0 16px;
+    line-height: 1.35;
+  }
+  .qtext code {
+    font-family: 'Space Mono', monospace;
+    background: var(--paper-2);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 0.85em;
+    color: var(--teal-deep);
+  }
+
+  .options {
+    display: grid;
+    gap: 8px;
+  }
+  .opt {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--card-line);
+    border-radius: 4px;
+    background: var(--paper);
+    cursor: pointer;
+    font-size: 13.5px;
+    color: var(--ink);
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .opt:hover { border-color: var(--twine); }
+  .opt .letter {
+    flex: none;
+    width: 20px; height: 20px;
+    border-radius: 3px;
+    border: 1px solid var(--card-line);
+    display: grid; place-items: center;
+    font-size: 11px;
+    color: var(--ink-soft);
+    background: var(--card);
+  }
+  .opt code { font-family: 'Space Mono', monospace; }
+
+  .qcard.locked .opt { cursor: default; pointer-events: none; }
+  .opt.chosen { border-color: var(--twine); background: var(--paper-2); }
+  .opt.is-correct { border-color: var(--teal); background: #E4EFEA; }
+  .opt.is-correct .letter { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .opt.is-wrong { border-color: var(--wrong); background: #F3E4E2; }
+  .opt.is-wrong .letter { background: var(--wrong); border-color: var(--wrong); color: #fff; }
+
+  .feedback {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--card-line);
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    display: none;
+  }
+  .qcard.answered .feedback { display: block; }
+  .feedback .verdict { font-weight: 700; margin-right: 6px; }
+  .qcard.correct .feedback .verdict { color: var(--teal-deep); }
+  .qcard.incorrect .feedback .verdict { color: var(--wrong); }
+
+  /* ===== FINAL RESULT ===== */
+  .result-card {
+    margin-top: 40px;
+    padding: 34px 28px;
+    background: var(--twine-dark);
+    color: var(--paper);
+    border-radius: 8px;
+    text-align: center;
+    display: none;
+  }
+  .result-card.show { display: block; }
+  .result-card .score-big {
+    font-family: 'Fraunces', serif;
+    font-size: 56px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .result-card .score-line { font-size: 13px; letter-spacing: 0.06em; opacity: 0.85; margin-bottom: 18px; }
+  .result-card .verdict-msg { font-family: 'Fraunces', serif; font-style: italic; font-size: 19px; margin-bottom: 22px; }
+  .btn-reset {
+    font-family: 'Space Mono', monospace;
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: var(--paper);
+    color: var(--twine-dark);
+    border: none;
+    padding: 12px 22px;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+  .btn-reset:hover { transform: translateY(-2px); }
+
+  footer {
+    text-align: center;
+    padding: 40px 0 10px;
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.04em;
+  }
+
+  @media (max-width: 560px) {
+    .spool-signature { display: none; }
+    .qcard { padding: 20px 16px 18px 54px; }
+    .qnum { left: 8px; top: 22px; }
+    .thread-column::before { left: 19px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--teal-deep);
+    outline-offset: 2px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow"><span class="dash"></span>DATA ANALYST PREP · 30 QUESTIONS</div>
+    <h1 class="title">The <span class="quote-mark">"String"</span> Quiz</h1>
+    <p class="sub">Every method below trims, joins, or cuts a piece of text — like working a length of twine. Answer each one to wind the spool from end to end. strip · lstrip · rstrip · upper · lower · title · find · replace · count · split · join</p>
+    <div class="method-row" id="methodRow"></div>
+    <svg class="spool-signature" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <circle cx="60" cy="60" r="46" stroke="#A0703C" stroke-width="1.4" stroke-dasharray="3 5"/>
+      <circle cx="60" cy="60" r="33" stroke="#A0703C" stroke-width="1.4" stroke-dasharray="3 5"/>
+      <circle cx="60" cy="60" r="20" stroke="#6B4423" stroke-width="1.6"/>
+      <circle cx="60" cy="60" r="4" fill="#6B4423"/>
+      <path d="M60 60 L100 92" stroke="#6B4423" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+  </header>
+
+  <div class="progress-bar-outer">
+    <div class="progress-shell">
+      <div class="spool-icon" id="spoolIcon">0</div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-label"><b id="answeredCount">0</b>/30 wound</div>
+    </div>
+  </div>
+
+  <div class="thread-column" id="quizList"></div>
+
+  <div class="result-card" id="resultCard">
+    <div class="score-big" id="finalScore">0/30</div>
+    <div class="score-line" id="finalPct">0% CORRECT</div>
+    <div class="verdict-msg" id="finalVerdict"></div>
+    <button class="btn-reset" id="resetBtn">Cut a new length &amp; retry</button>
+  </div>
+
+  <footer>Python String Functions — printed from a spool of good practice.</footer>
+</div>
+
+<script>
+const QUESTIONS = [
+{topic:"strip()", text:'What does <code>strip()</code> remove by default?', options:["Spaces from both ends of a string","Spaces only from the left side","Spaces only from the right side","All spaces inside the string"], correct:0},
+{topic:"strip()", text:'What is the result of <code>" Python ".strip()</code>?', options:['"Python "','" Python"','"Python"','" Python "'], correct:2},
+{topic:"lstrip()", text:'What does <code>lstrip()</code> remove by default?', options:["Characters from both ends","Characters from the left end","Characters from the right end","Characters from the middle"], correct:1},
+{topic:"lstrip()", text:'What is the result of <code>" Data ".lstrip()</code>?', options:['"Data"','" Data"','"Data "','" Data "'], correct:2},
+{topic:"rstrip()", text:'What does <code>rstrip()</code> remove by default?', options:["Characters from the left end","Characters from both ends","Characters from the right end","Characters from the middle"], correct:2},
+{topic:"strip()", text:'Which function is most appropriate for removing extra spaces from both ends of a CSV text value?', options:["strip()","lstrip()","rstrip()","split()"], correct:0},
+{topic:"upper()", text:'What is the output of <code>"python".upper()</code>?', options:['"Python"','"PYTHON"','"python"','"pYTHON"'], correct:1},
+{topic:"lower()", text:'What is the output of <code>"PYTHON PROGRAMMING".lower()</code>?', options:['"Python Programming"','"PYTHON PROGRAMMING"','"python programming"','"Python programming"'], correct:2},
+{topic:"title()", text:'What is the output of <code>"data analyst".title()</code>?', options:['"DATA ANALYST"','"data analyst"','"Data analyst"','"Data Analyst"'], correct:3},
+{topic:"upper()", text:'Which function is useful for standardizing all letters to uppercase?', options:["title()","lower()","upper()","split()"], correct:2},
+{topic:"find()", text:'What does <code>find()</code> return when it finds the requested substring?', options:["The substring itself","Its index position","Its length only","A list of matches"], correct:1},
+{topic:"find()", text:'What is the result of <code>"Python".find("t")</code>?', options:["0","1","2","-1"], correct:2},
+{topic:"find()", text:'What does <code>find()</code> return when the substring is not present?', options:["0","None","False","-1"], correct:3},
+{topic:"find()", text:'In a data-analysis workflow, why might <code>find("@")</code> be useful on an email string?', options:["To locate the @ symbol","To convert the email to uppercase","To remove all spaces","To split every character automatically"], correct:0},
+{topic:"replace()", text:'What is the output of <code>"I love Python".replace("Python", "SQL")</code>?', options:['"I love Python SQL"','"I love SQL"','"SQL I love Python"','"I love"'], correct:1},
+{topic:"replace()", text:'What does <code>replace(old, new)</code> do?', options:["Counts old inside new","Finds the position of new","Replaces occurrences of old with new","Splits old into a list"], correct:2},
+{topic:"replace()", text:'Which operation can standardize <code>"Data-Science"</code> as <code>"Data Science"</code>?', options:['replace("-", " ")','replace(" ", "-")','split("-")','join("-")'], correct:0},
+{topic:"count()", text:'What is the result of <code>"banana".count("a")</code>?', options:["2","3","4","5"], correct:1},
+{topic:"count()", text:'What does <code>count()</code> return?', options:["The first index of a substring","A list of substrings","The number of occurrences of a substring","A modified string"], correct:2},
+{topic:"count()", text:'Which function is useful for counting how often a keyword appears in customer feedback?', options:["count()","title()","join()","lstrip()"], correct:0},
+{topic:"split()", text:'What does <code>split()</code> normally return?', options:["A float","A tuple","A list","A dictionary"], correct:2},
+{topic:"split()", text:'What is the result of <code>"Python SQL Excel".split()</code>?', options:['["Python", "SQL", "Excel"]','"Python", "SQL", "Excel"','["Python SQL Excel"]','("Python", "SQL", "Excel")'], correct:0},
+{topic:"split()", text:'What is the result of <code>"Python, SQL, Excel".split(", ")</code>?', options:['["Python", "SQL", "Excel"]','["Python, SQL, Excel"]','"Python SQL Excel"','["Python", "SQL Excel"]'], correct:0},
+{topic:"split()", text:'A dataset contains <code>"Python, SQL, Excel"</code> in one cell. Which function can turn it into separate items?', options:["upper()","split()","count()","find()"], correct:1},
+{topic:"join()", text:'What does <code>join()</code> do?', options:["Combines strings using a separator","Finds a substring","Counts characters","Removes whitespace"], correct:0},
+{topic:"join()", text:'What is the result of <code>" - ".join(["Python", "SQL", "Excel"])</code>?', options:['"Python SQL Excel"','"Python - SQL - Excel"','["Python - SQL - Excel"]','"PythonSQLExcel"'], correct:1},
+{topic:"join()", text:'Which expression converts a list of skills into one comma-separated string?', options:['", ".join(skills)','skills.join(", ")','skills.split(", ")','", ".count(skills)'], correct:0},
+{topic:"strip family", text:'Which pair represents opposite directions for trimming whitespace?', options:["upper() and lower()","find() and count()","lstrip() and rstrip()","split() and replace()"], correct:2},
+{topic:"split() + strip()", text:'Which sequence is appropriate for turning a comma-separated text value into a cleaned list of items?', options:["split() then strip each item","join() then upper()","count() then find()","title() then lstrip()"], correct:0},
+{topic:"split() / join()", text:'Which statement correctly describes <code>split()</code> and <code>join()</code>?', options:["split() combines a list and join() searches text","split() converts text into parts and join() combines strings","split() counts text and join() removes spaces","split() changes case and join() finds indexes"], correct:1}
+];
+
+const LETTERS = ["A","B","C","D"];
+const listEl = document.getElementById('quizList');
+const state = new Array(QUESTIONS.length).fill(null);
+
+const methods = ["strip()","lstrip()","rstrip()","upper()","lower()","title()","find()","replace()","count()","split()","join()"];
+document.getElementById('methodRow').innerHTML = methods.map(m => `<span class="method-tag">${m}</span>`).join("");
+
+QUESTIONS.forEach((q, qi) => {
+  const card = document.createElement('div');
+  card.className = 'qcard';
+  card.id = 'q' + qi;
+
+  const optsHtml = q.options.map((opt, oi) => `
+    <div class="opt" data-oi="${oi}" role="button" tabindex="0">
+      <span class="letter">${LETTERS[oi]}</span>
+      <span class="opt-text"><code>${opt}</code></span>
+    </div>
+  `).join("");
+
+  card.innerHTML = `
+    <div class="qnum">${qi + 1}</div>
+    <div class="qtopic">${q.topic}</div>
+    <div class="qtext">${q.text}</div>
+    <div class="options">${optsHtml}</div>
+    <div class="feedback"><span class="verdict"></span><span class="msg"></span></div>
+  `;
+  listEl.appendChild(card);
+
+  card.querySelectorAll('.opt').forEach(optEl => {
+    const select = () => selectAnswer(qi, parseInt(optEl.dataset.oi));
+    optEl.addEventListener('click', select);
+    optEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(); }});
+  });
+});
+
+function selectAnswer(qi, oi) {
+  if (state[qi] !== null) return;
+  state[qi] = oi;
+
+  const q = QUESTIONS[qi];
+  const card = document.getElementById('q' + qi);
+  const isCorrect = oi === q.correct;
+
+  card.classList.add('answered', 'locked', isCorrect ? 'correct' : 'incorrect');
+
+  card.querySelectorAll('.opt').forEach(optEl => {
+    const idx = parseInt(optEl.dataset.oi);
+    if (idx === oi) optEl.classList.add('chosen');
+    if (idx === q.correct) optEl.classList.add('is-correct');
+    else if (idx === oi) optEl.classList.add('is-wrong');
+  });
+
+  const verdictEl = card.querySelector('.verdict');
+  const msgEl = card.querySelector('.msg');
+  if (isCorrect) {
+    verdictEl.textContent = "Correct.";
+    msgEl.textContent = `${q.options[q.correct]} is right.`;
+  } else {
+    verdictEl.textContent = "Not quite.";
+    msgEl.textContent = `Correct answer: ${LETTERS[q.correct]} — ${q.options[q.correct]}`;
+  }
+
+  updateProgress();
+}
+
+function updateProgress() {
+  const answered = state.filter(s => s !== null).length;
+  const correct = state.reduce((acc, s, i) => acc + (s === QUESTIONS[i].correct ? 1 : 0), 0);
+  const pct = Math.round((answered / QUESTIONS.length) * 100);
+
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('answeredCount').textContent = answered;
+  document.getElementById('spoolIcon').textContent = answered;
+
+  if (answered === QUESTIONS.length) {
+    showResult(correct);
+  }
+}
+
+function showResult(correct) {
+  const total = QUESTIONS.length;
+  const pct = Math.round((correct / total) * 100);
+  document.getElementById('finalScore').textContent = `${correct}/${total}`;
+  document.getElementById('finalPct').textContent = `${pct}% CORRECT`;
+
+  let verdict;
+  if (pct === 100) verdict = "Not a single loose thread. Fully wound.";
+  else if (pct >= 80) verdict = "Tightly wound — just a few loose ends to tuck in.";
+  else if (pct >= 60) verdict = "Holding together, but a couple of methods need re-spooling.";
+  else verdict = "The spool unraveled a bit — worth another pass through strip, find, split, and join.";
+  document.getElementById('finalVerdict').textContent = verdict;
+
+  document.getElementById('resultCard').classList.add('show');
+  document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  for (let i = 0; i < state.length; i++) state[i] = null;
+  document.querySelectorAll('.qcard').forEach(card => {
+    card.classList.remove('answered', 'locked', 'correct', 'incorrect');
+    card.querySelectorAll('.opt').forEach(o => o.classList.remove('chosen', 'is-correct', 'is-wrong'));
+  });
+  document.getElementById('resultCard').classList.remove('show');
+  updateProgress();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+</script>
+</body>
+</html>
